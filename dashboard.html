@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sentiment Dashboard</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', sans-serif; background: linear-gradient(135deg, #0d1117 0%, #161b22 100%); color: #c9d1d9; padding: 20px; min-height: 100vh; }
+    .container { max-width: 1400px; margin: 0 auto; }
+    header { margin-bottom: 30px; }
+    h1 { color: #58a6ff; font-size: 28px; margin-bottom: 10px; }
+    .subtitle { color: #8b949e; font-size: 14px; }
+    .tabs { display: flex; gap: 10px; margin-bottom: 30px; border-bottom: 1px solid #30363d; padding-bottom: 15px; }
+    .tab-button { padding: 10px 20px; border: none; background: transparent; color: #8b949e; cursor: pointer; font-size: 14px; font-weight: 600; border-bottom: 3px solid transparent; transition: all 0.2s ease; }
+    .tab-button:hover { color: #c9d1d9; }
+    .tab-button.active { color: #58a6ff; border-bottom-color: #58a6ff; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; margin-bottom: 30px; }
+    .stat-box { background: rgba(22, 27, 34, 0.8); border: 1px solid #30363d; padding: 15px; border-radius: 8px; }
+    .stat-label { color: #8b949e; font-size: 11px; text-transform: uppercase; margin-bottom: 5px; }
+    .stat-value { color: #58a6ff; font-size: 22px; font-weight: bold; }
+    table { width: 100%; border-collapse: collapse; background: rgba(22, 27, 34, 0.8); border-radius: 8px; overflow: hidden; border: 1px solid #30363d; margin-top: 20px; }
+    thead { background: rgba(22, 27, 34, 0.5); border-bottom: 2px solid #30363d; }
+    th { padding: 12px; text-align: left; color: #8b949e; font-weight: 600; font-size: 12px; }
+    tbody tr { border-bottom: 1px solid #30363d; transition: all 0.2s ease; }
+    tbody tr:hover { background: rgba(88, 166, 255, 0.05); }
+    tbody td { padding: 12px; color: #c9d1d9; font-size: 13px; }
+    .table-time { color: #8b949e; font-weight: 500; font-family: monospace; width: 80px; }
+    .table-source { color: #58a6ff; font-weight: 600; font-size: 12px; width: 100px; }
+    .table-headline { color: #e6edf3; line-height: 1.4; }
+    .table-api { color: #8b949e; font-size: 11px; font-weight: 600; width: 70px; }
+    .sentiment-badge { padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+    .sentiment-badge.bullish { background: rgba(63, 185, 80, 0.15); color: #3fb950; border: 1px solid #3fb950; }
+    .sentiment-badge.bearish { background: rgba(248, 81, 73, 0.15); color: #f85149; border: 1px solid #f85149; }
+    .sentiment-badge.neutral { background: rgba(210, 153, 34, 0.15); color: #d29922; border: 1px solid #d29922; }
+    .table-score-positive { color: #3fb950; font-weight: 700; width: 70px; }
+    .table-score-negative { color: #f85149; font-weight: 700; width: 70px; }
+    .table-score-neutral { color: #d29922; font-weight: 700; width: 70px; }
+    .view-btn { padding: 4px 8px; background: #58a6ff; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 11px; font-weight: 600; text-decoration: none; display: inline-block; }
+    .view-btn:hover { background: #79c0ff; }
+    .loading { display: inline-block; width: 6px; height: 6px; background: #58a6ff; border-radius: 50%; animation: pulse 1.5s ease-in-out infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+    .empty-state { text-align: center; padding: 40px 20px; color: #8b949e; }
+    .status-bar { font-size: 12px; color: #8b949e; margin-top: 30px; padding-top: 20px; border-top: 1px solid #30363d; }
+    @media (max-width: 768px) { .stats { grid-template-columns: 1fr; } table { font-size: 11px; } td, th { padding: 8px; } }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>📊 Sentiment Dashboard</h1>
+      <p class="subtitle">Real-time financial news merged from Finnhub, EODHD, Tiingo, & Alpha Vantage</p>
+    </header>
+
+    <div class="tabs">
+      <button class="tab-button active" data-tab="finnhub">📈 Company News</button>
+      <button class="tab-button" data-tab="global">🌐 Global Feed</button>
+    </div>
+
+    <!-- Tab 1: Company News (Finnhub) -->
+    <div id="finnhub-tab" class="tab-content active">
+      <div class="stats">
+        <div class="stat-box"><div class="stat-label">Total</div><div class="stat-value" id="finnhub-count">0</div></div>
+        <div class="stat-box"><div class="stat-label" style="color: #3fb950;">Bullish</div><div class="stat-value" id="finnhub-bullish" style="color: #3fb950;">0</div></div>
+        <div class="stat-box"><div class="stat-label" style="color: #f85149;">Bearish</div><div class="stat-value" id="finnhub-bearish" style="color: #f85149;">0</div></div>
+        <div class="stat-box"><div class="stat-label">Updated</div><div class="stat-value" id="finnhub-updated" style="font-size: 12px;">—</div></div>
+      </div>
+      <table id="finnhub-table">
+        <thead>
+          <tr>
+            <th style="width: 80px;">TIME</th>
+            <th style="width: 100px;">SOURCE</th>
+            <th>HEADLINE</th>
+            <th style="width: 80px;">SYMBOL</th>
+            <th style="width: 100px;">SENTIMENT</th>
+            <th style="width: 70px;">SCORE</th>
+            <th style="width: 80px; text-align: center;">ACTION</th>
+          </tr>
+        </thead>
+        <tbody id="finnhub-table-body">
+          <tr><td colspan="7" class="empty-state"><span class="loading"></span> Loading...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Tab 2: Global Feed (All Sources) -->
+    <div id="global-tab" class="tab-content">
+      <div class="stats">
+        <div class="stat-box"><div class="stat-label">Total</div><div class="stat-value" id="global-count">0</div></div>
+        <div class="stat-box"><div class="stat-label" style="color: #3fb950;">Bullish</div><div class="stat-value" id="global-bullish" style="color: #3fb950;">0</div></div>
+        <div class="stat-box"><div class="stat-label" style="color: #f85149;">Bearish</div><div class="stat-value" id="global-bearish" style="color: #f85149;">0</div></div>
+        <div class="stat-box"><div class="stat-label">Updated</div><div class="stat-value" id="global-updated" style="font-size: 12px;">—</div></div>
+      </div>
+      <table id="global-table">
+        <thead>
+          <tr>
+            <th style="width: 80px;">TIME</th>
+            <th style="width: 100px;">SOURCE</th>
+            <th style="width: 70px;">API</th>
+            <th>HEADLINE</th>
+            <th style="width: 100px;">SENTIMENT</th>
+            <th style="width: 70px;">SCORE</th>
+            <th style="width: 80px; text-align: center;">ACTION</th>
+          </tr>
+        </thead>
+        <tbody id="global-table-body">
+          <tr><td colspan="7" class="empty-state"><span class="loading"></span> Loading...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="status-bar">Auto-refreshing every 3 seconds</div>
+  </div>
+
+  <script>
+    const API_URL = window.location.origin;
+
+    // Tab switching
+    document.querySelectorAll('.tab-button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tab = btn.dataset.tab;
+        document.querySelectorAll('.tab-button').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(tab + '-tab').classList.add('active');
+      });
+    });
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // Finnhub
+    async function fetchFinnhub() {
+      try {
+        const res = await fetch(`${API_URL}/api/finnhub?limit=100`);
+        const articles = await res.json();
+        
+        const bullish = articles.filter(a => a.sentiment_label === 'Bullish').length;
+        const bearish = articles.filter(a => a.sentiment_label === 'Bearish').length;
+
+        document.getElementById('finnhub-count').textContent = articles.length;
+        document.getElementById('finnhub-bullish').textContent = bullish;
+        document.getElementById('finnhub-bearish').textContent = bearish;
+        document.getElementById('finnhub-updated').textContent = new Date().toLocaleTimeString();
+
+        const tbody = document.getElementById('finnhub-table-body');
+        tbody.innerHTML = articles.length === 0 ? '<tr><td colspan="7" class="empty-state">No articles</td></tr>' :
+          articles.map(a => {
+            const time = new Date(a.timestamp).toLocaleTimeString();
+            const scoreClass = a.sentiment_score > 0 ? 'table-score-positive' : a.sentiment_score < 0 ? 'table-score-negative' : 'table-score-neutral';
+            const scoreStr = a.sentiment_score > 0 ? '+' + a.sentiment_score.toFixed(1) : a.sentiment_score.toFixed(1);
+            return `<tr><td class="table-time">${time}</td><td class="table-source">${escapeHtml(a.source)}</td><td class="table-headline">${escapeHtml(a.headline)}</td><td style="color: #58a6ff; font-weight: 600;">${escapeHtml(a.symbol)}</td><td><span class="sentiment-badge ${a.sentiment_label.toLowerCase()}">${a.sentiment_label}</span></td><td class="${scoreClass}">${scoreStr}</td><td style="text-align: center;"><a href="${a.url}" target="_blank" class="view-btn">Read</a></td></tr>`;
+          }).join('');
+      } catch (err) {
+        console.error('Finnhub error:', err);
+      }
+    }
+
+    // Global Feed
+    async function fetchGlobal() {
+      try {
+        const res = await fetch(`${API_URL}/api/global?limit=200`);
+        const articles = await res.json();
+        
+        const bullish = articles.filter(a => a.sentiment_label === 'Bullish').length;
+        const bearish = articles.filter(a => a.sentiment_label === 'Bearish').length;
+
+        document.getElementById('global-count').textContent = articles.length;
+        document.getElementById('global-bullish').textContent = bullish;
+        document.getElementById('global-bearish').textContent = bearish;
+        document.getElementById('global-updated').textContent = new Date().toLocaleTimeString();
+
+        const tbody = document.getElementById('global-table-body');
+        tbody.innerHTML = articles.length === 0 ? '<tr><td colspan="7" class="empty-state">No articles</td></tr>' :
+          articles.map(a => {
+            const time = new Date(a.timestamp).toLocaleTimeString();
+            const scoreClass = a.sentiment_score > 0 ? 'table-score-positive' : a.sentiment_score < 0 ? 'table-score-negative' : 'table-score-neutral';
+            const scoreStr = a.sentiment_score > 0 ? '+' + a.sentiment_score.toFixed(1) : a.sentiment_score.toFixed(1);
+            const apiColor = a.api_source === 'Finnhub' ? '#58a6ff' : a.api_source === 'EODHD' ? '#3fb950' : a.api_source === 'Tiingo' ? '#f85149' : '#d29922';
+            return `<tr><td class="table-time">${time}</td><td class="table-source">${escapeHtml(a.source)}</td><td class="table-api" style="color: ${apiColor};">${a.api_source}</td><td class="table-headline">${escapeHtml(a.headline)}</td><td><span class="sentiment-badge ${a.sentiment_label.toLowerCase()}">${a.sentiment_label}</span></td><td class="${scoreClass}">${scoreStr}</td><td style="text-align: center;"><a href="${a.url}" target="_blank" class="view-btn">Read</a></td></tr>`;
+          }).join('');
+      } catch (err) {
+        console.error('Global error:', err);
+      }
+    }
+
+    setInterval(() => { fetchFinnhub(); fetchGlobal(); }, 3000);
+    fetchFinnhub();
+    fetchGlobal();
+  </script>
+</body>
+</html>

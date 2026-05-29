@@ -1,0 +1,27 @@
+{
+  "finnhub": {
+    "enabled": true,
+    "symbols": ["AAPL", "TSLA", "GOOGL", "MSFT", "AMZN", "MNTS"],
+    "pollInterval": 60000,
+    "limit": 10
+  },
+  "eodhd": {
+    "enabled": true,
+    "pollInterval": 60000,
+    "limit": 20
+  },
+  "tiingo": {
+    "enabled": false,
+    "pollInterval": 60000,
+    "limit": 20
+  },
+  "alphavantage": {
+    "enabled": true,
+    "pollInterval": 120000,
+    "limit": 20
+  },
+  "cache": {
+    "ttl": 86400000
+  },
+  "notes": "Edit symbols array to monitor different companies. All news feeds merge into global tab. Disable any source by setting 'enabled' to false. Tiingo disabled (WebSocket-based, requires different auth)."
+}
